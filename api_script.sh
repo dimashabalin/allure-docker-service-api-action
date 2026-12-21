@@ -7,6 +7,12 @@ ALLURE_SERVER=$ALLURE_SERVER_URL
 SECURITY_USER=$ALLURE_USER
 SECURITY_PASS=$ALLURE_PASS
 
+# Sent on every request when the server sits behind Google Identity-Aware Proxy.
+IAP_HEADER=()
+if [ -n "$ALLURE_IAP_TOKEN" ]; then
+    IAP_HEADER=(-H "Authorization: Bearer $ALLURE_IAP_TOKEN")
+fi
+
 # Escape unsupported characters in PROJECT_ID
 PROJECT_ID="${PROJECT_ID//[^a-zA-Z0-9]/-}"
 
@@ -24,7 +30,7 @@ print_usage() {
 login() {
     echo "------------------LOGIN-----------------"
 
-    curl -X POST "$ALLURE_SERVER/allure-api/login" \
+    curl "${IAP_HEADER[@]}" -X POST "$ALLURE_SERVER/allure-api/login" \
         -H 'Content-Type: application/json' \
         -d "{\"username\":\"$SECURITY_USER\",\"password\":\"$SECURITY_PASS\"}" \
         -c cookiesFile -k
@@ -50,7 +56,7 @@ upload_results() {
     echo "Success"
 
     echo "------------------UPLOAD-RESULTS------------------"
-    curl -X POST "$ALLURE_SERVER/allure-api/send-results?project_id=$PROJECT_ID&force_project_creation=true" \
+    curl "${IAP_HEADER[@]}" -X POST "$ALLURE_SERVER/allure-api/send-results?project_id=$PROJECT_ID&force_project_creation=true" \
         -H 'Content-Type: multipart/form-data' \
         -H "X-CSRF-TOKEN: $CRSF_ACCESS_TOKEN_VALUE" \
         -b cookiesFile $FILES -k
@@ -64,7 +70,7 @@ generate_report() {
 
     GENERATE_URL="$ALLURE_SERVER/allure-api/generate-report?project_id=$PROJECT_ID&execution_name=$EXECUTION_NAME&execution_from=$EXECUTION_FROM&execution_type=github"
 
-    RESPONSE=$(curl -X GET "$GENERATE_URL" -H "X-CSRF-TOKEN: $CRSF_ACCESS_TOKEN_VALUE" -b cookiesFile)
+    RESPONSE=$(curl "${IAP_HEADER[@]}" -X GET "$GENERATE_URL" -H "X-CSRF-TOKEN: $CRSF_ACCESS_TOKEN_VALUE" -b cookiesFile)
     echo $RESPONSE
 
     REPORT_URL=$(grep -o '"report_url":"[^"]*' <<< "$RESPONSE" | grep -o '[^"]*$')
@@ -77,7 +83,7 @@ generate_report() {
 
 delete_project() {
     echo "------------------DELETE-PROJECT------------------"
-    curl -X DELETE "$ALLURE_SERVER/allure-api/projects/$PROJECT_ID" \
+    curl "${IAP_HEADER[@]}" -X DELETE "$ALLURE_SERVER/allure-api/projects/$PROJECT_ID" \
         -H "X-CSRF-TOKEN: $CRSF_ACCESS_TOKEN_VALUE" \
         -b cookiesFile -k
     echo "Success"
@@ -85,7 +91,7 @@ delete_project() {
 
 clean_results() {
     echo "------------------CLEAN-RESULTS------------------"
-    curl -X GET "$ALLURE_SERVER/allure-api/clean-results?project_id=$PROJECT_ID" \
+    curl "${IAP_HEADER[@]}" -X GET "$ALLURE_SERVER/allure-api/clean-results?project_id=$PROJECT_ID" \
         -H "X-CSRF-TOKEN: $CRSF_ACCESS_TOKEN_VALUE" \
         -b cookiesFile -k
     echo "Success"

@@ -18,12 +18,18 @@ inputs:
     description: "Allure results dir"
     required: false
     default: 'allure-results'
+  iap_token:
+    description: "Bearer token for a server behind Google Identity-Aware Proxy, sent as the Authorization header"
+    required: false
+    default: ''
 
 runs:
   using: "composite"
   steps:
     - name: "Upload Results"
       shell: bash
+      env:
+        ALLURE_IAP_TOKEN: ${{ inputs.iap_token }}
       run: |
         chmod +x $GITHUB_ACTION_PATH/api_script.sh
         RESULT=$(

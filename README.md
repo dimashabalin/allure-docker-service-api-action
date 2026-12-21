@@ -31,6 +31,14 @@ Default - `allure-results/`
 
 ______
 
+#### `iap_token`
+
+Bearer token for a server behind Google Identity-Aware Proxy. When set, every request carries it in the `Authorization` header. The login with `ALLURE_USER` and `ALLURE_PASS` still happens.
+
+Default - empty, no header is sent
+
+______
+
 ## Secrets
 Server url and Authorization are **required** and must be specified using these ENV vars:
 - `ALLURE_SERVER_URL`
